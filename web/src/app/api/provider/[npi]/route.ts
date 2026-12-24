@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { executeRemoteQuery } from "@/lib/railway";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { recordRequest } from "@/lib/metrics";
+import { clientIP } from "@/lib/visitor";
 
 export const maxDuration = 30;
 
@@ -13,9 +14,7 @@ export async function GET(
 ) {
   const requestStart = Date.now();
   try {
-    const ip = _request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-      || _request.headers.get("x-real-ip")
-      || "unknown";
+    const ip = clientIP(_request);
 
     const rateCheck = checkRateLimit(ip);
     if (!rateCheck.allowed) {

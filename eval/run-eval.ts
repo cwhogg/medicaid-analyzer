@@ -129,7 +129,9 @@ async function executeNLQuery(
 ): Promise<ApiQueryResponse> {
   const response = await fetch(`${config.appBaseUrl}/api/query`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // The cookie marks these as the owner's requests, so eval runs against the
+    // deployed site stay out of the usage numbers (web/src/lib/visitor.ts).
+    headers: { "Content-Type": "application/json", Cookie: "ohdh_owner=1" },
     body: JSON.stringify({ question, dataset }),
     signal: AbortSignal.timeout(120_000),
   });

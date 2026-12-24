@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientIP, isInternalIP } from "@/lib/visitor";
 
 const RAILWAY_QUERY_URL = process.env.RAILWAY_QUERY_URL;
 const RAILWAY_API_KEY = process.env.RAILWAY_API_KEY;
@@ -20,11 +21,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    // Extract IP from request headers
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
+    // Only visitors' page views are counted (see lib/visitor.ts).
+    const ip = clientIP(request);
+    if (isInternalIP(ip)) return NextResponse.json({ ok: true });
 
     const res = await fetch(`${RAILWAY_QUERY_URL}/pageview`, {
       method: "POST",

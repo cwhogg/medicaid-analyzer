@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { OWNER_COOKIE } from "@/lib/visitor";
 import { useSearchParams } from "next/navigation";
 import {
   BarChart,
@@ -1443,6 +1444,9 @@ function AdminDashboard() {
         return;
       }
       const data = await res.json();
+      // Mark this browser as the owner's, so its own use of the site stays
+      // out of these numbers (see lib/visitor.ts).
+      document.cookie = `${OWNER_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
       setMetrics(data);
       setLastUpdated(new Date());
       setError(null);

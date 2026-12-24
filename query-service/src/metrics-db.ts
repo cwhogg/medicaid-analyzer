@@ -267,6 +267,11 @@ export async function recordMetrics(
 ): Promise<void> {
   if (!metricsDb) throw new Error("Metrics DB not initialized");
 
+  // Only visitors are counted.
+  if (isInternalIP(request?.ip)) request = undefined;
+  if (isInternalIP(query?.ip)) query = undefined;
+  if (!request && !query) return;
+
   if (request) {
     await metricsDb.run(
       `INSERT INTO requests (timestamp, route, ip, status, claude_ms, railway_ms, total_ms, cached, input_tokens, output_tokens, dataset)
@@ -365,9 +370,20 @@ async function geolocateIPs(ips: string[]): Promise<Map<string, string>> {
   return result;
 }
 
-// IPs to exclude from admin metrics (admin/testing traffic)
+// Traffic that isn't a visitor, left out of every metric:
+// - the owner's address
+// - loopback addresses and "internal": a copy of the web app running on a
+//   developer machine (the eval suite, local testing) or as a preview
+//   deployment. New records like that are dropped on arrival (isInternalIP);
+//   the clause also hides the ones stored before that.
 const EXCLUDED_IP_PREFIXES = ["73.162.79."];
-const EXCLUDE_IP_CLAUSE = EXCLUDED_IP_PREFIXES.map(p => `ip NOT LIKE '${p}%'`).join(" AND ");
+const INTERNAL_IPS = ["::1", "127.0.0.1", "::ffff:127.0.0.1", "localhost", "internal"];
+const EXCLUDE_IP_CLAUSE = [
+  ...EXCLUDED_IP_PREFIXES.map(p => `ip NOT LIKE '${p}%'`),
+  `ip NOT IN (${INTERNAL_IPS.map(i => `'${i}'`).join(", ")})`,
+].join(" AND ");
+
+export const isInternalIP = (ip: string | undefined | null): boolean => !!ip && INTERNAL_IPS.includes(ip);
 
 const INPUT_COST_PER_TOKEN = 3 / 1_000_000;
 const OUTPUT_COST_PER_TOKEN = 15 / 1_000_000;
@@ -1052,6 +1068,7 @@ function extractDomain(referrer: string): string {
 
 export async function recordPageView(input: PageViewInput): Promise<void> {
   if (!metricsDb) throw new Error("Metrics DB not initialized");
+  if (isInternalIP(input.ip)) return;
 
   const domain = input.referrer ? extractDomain(input.referrer) : "";
 

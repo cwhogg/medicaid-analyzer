@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientIP, isInternalIP } from "@/lib/visitor";
 
 const RAILWAY_QUERY_URL = process.env.RAILWAY_QUERY_URL;
 const RAILWAY_API_KEY = process.env.RAILWAY_API_KEY;
@@ -48,6 +49,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // The public feed shows visitors' questions only (see lib/visitor.ts).
+    if (isInternalIP(clientIP(request))) return NextResponse.json({ ok: true });
+
     const body = await request.json();
 
     // Basic validation

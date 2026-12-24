@@ -1,6 +1,8 @@
 // Persistent metrics — stored in Railway's DuckDB on persistent volume
 // Records are fire-and-forget POSTed to Railway, reads fetch from Railway
 
+import { isInternalIP } from "./visitor";
+
 const RAILWAY_QUERY_URL = process.env.RAILWAY_QUERY_URL;
 const RAILWAY_API_KEY = process.env.RAILWAY_API_KEY;
 
@@ -42,6 +44,8 @@ function railwayHeaders(): Record<string, string> {
 // Fire-and-forget POST to Railway — never throws, never blocks the response
 function sendToRailway(request?: RequestRecord, query?: QueryLogEntry): void {
   if (!RAILWAY_QUERY_URL) return;
+  // Only visitors are counted (see lib/visitor.ts).
+  if (isInternalIP((request ?? query)?.ip)) return;
 
   const body: Record<string, unknown> = {};
   if (request) {
@@ -102,8 +106,10 @@ export function recordFeedItem(item: {
   rowCount?: number;
   resultData?: unknown;
   dataset?: string;
-}): void {
+}, ip: string): void {
   if (!RAILWAY_QUERY_URL) return;
+  // The public feed shows visitors' questions only.
+  if (isInternalIP(ip)) return;
 
   fetch(`${RAILWAY_QUERY_URL}/feed/record`, {
     method: "POST",

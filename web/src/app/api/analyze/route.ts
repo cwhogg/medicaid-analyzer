@@ -6,6 +6,7 @@ import { validateSQL } from "@/lib/sqlValidation";
 import { executeRemoteQuery } from "@/lib/railway";
 import { summarizeResults } from "@/lib/summarize";
 import { recordRequest, recordQuery, recordFeedItem } from "@/lib/metrics";
+import { clientIP } from "@/lib/visitor";
 import { extractConcepts, selectDatasets } from "@/lib/datasetRouter";
 import { buildCrossDatasetSchemaPrompt, buildCombinedDomainKnowledge, MULTI_DATASET_PREAMBLE, MULTI_DATASET_RULES } from "@/lib/crossDatasetSchema";
 import { MODELS, claudeRequest } from "@/lib/claude";
@@ -289,9 +290,7 @@ async function generatePostExecutionSummary(
 export async function POST(request: NextRequest) {
   const requestStart = Date.now();
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-      || request.headers.get("x-real-ip")
-      || "unknown";
+    const ip = clientIP(request);
 
     const rateCheck = checkRateLimit(ip);
     if (!rateCheck.allowed) {
@@ -698,7 +697,7 @@ export async function POST(request: NextRequest) {
           lastStep: stepResult,
         },
         dataset: selectedDataset,
-      });
+      }, ip);
     }
 
     // Include resolved datasets info for unified mode

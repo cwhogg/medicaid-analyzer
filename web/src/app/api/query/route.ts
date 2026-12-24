@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { validateSQL, inferChartType } from "@/lib/sqlValidation";
 import { executeRemoteQuery } from "@/lib/railway";
 import { recordRequest, recordQuery, recordFeedItem } from "@/lib/metrics";
+import { clientIP } from "@/lib/visitor";
 import { MODELS, claudeRequest } from "@/lib/claude";
 
 export const maxDuration = 60; // Allow up to 60s for Claude + Railway query
@@ -88,9 +89,7 @@ export async function POST(request: NextRequest) {
   const requestStart = Date.now();
   try {
     // Rate limit by IP
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-      || request.headers.get("x-real-ip")
-      || "unknown";
+    const ip = clientIP(request);
 
     const rateCheck = checkRateLimit(ip);
     if (!rateCheck.allowed) {
@@ -338,7 +337,7 @@ ${UNIVERSAL_SQL_RULES}`;
       rowCount: rows.length,
       resultData: { sql, chartType, columns, rows: rows.slice(0, 200) },
       dataset: selectedDataset,
-    });
+    }, ip);
 
     return NextResponse.json(
       { sql, chartType, columns, rows },
