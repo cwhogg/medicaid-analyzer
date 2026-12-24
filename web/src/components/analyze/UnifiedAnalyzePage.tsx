@@ -1,22 +1,15 @@
 "use client";
 
-import { useState, useCallback, useRef, FormEvent } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useAnalysis, type PriorContext } from "@/hooks/useAnalysis";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AnalysisSteps } from "@/components/analyze/AnalysisSteps";
 import { ShareButton } from "@/components/analyze/ShareButton";
 import { PipelineSteps } from "@/components/analyze/PipelineSteps";
-import { Search, Loader2, X, Layers, CornerDownRight, RotateCcw } from "lucide-react";
-
-const EXAMPLE_QUERIES = [
-  { label: "Compare Medicaid vs Medicare on RPM", question: "Compare Medicaid and Medicare spending on remote patient monitoring codes" },
-  { label: "Most expensive drugs", question: "What are the most expensive drugs in Medicare Part D?" },
-  { label: "Obesity trends", question: "How has obesity prevalence changed over the past decade?" },
-  { label: "Top billing NPIs across programs", question: "Which NPIs bill the most across Medicare Part B and Part D?" },
-  { label: "Hospital hip replacement costs", question: "What does a hip replacement cost at different hospitals?" },
-  { label: "Cardiologists by state", question: "How many cardiologists are in each state?" },
-];
+import { ExampleQuestions, QuestionBox } from "@/components/analyze/QuestionBox";
+import { takePendingQuestion } from "@/lib/pendingQuestion";
+import { CornerDownRight, RotateCcw } from "lucide-react";
 
 export default function UnifiedAnalyzePage() {
   const analysis = useAnalysis();
@@ -49,14 +42,18 @@ export default function UnifiedAnalyzePage() {
     }));
   }
 
-  const handleSubmit = useCallback(
-    (e: FormEvent) => {
-      e.preventDefault();
-      if (!question.trim()) return;
-      analysisRef.current.startAnalysis(question.trim(), null, priorContext, "auto");
-    },
-    [question, priorContext]
-  );
+  const handleSubmit = useCallback(() => {
+    if (!question.trim()) return;
+    analysisRef.current.startAnalysis(question.trim(), null, priorContext, "auto");
+  }, [question, priorContext]);
+
+  // A question asked on the home page arrives here and runs straight away.
+  useEffect(() => {
+    const asked = takePendingQuestion();
+    if (!asked) return;
+    setQuestion(asked);
+    analysisRef.current.startAnalysis(asked, null, null, "auto");
+  }, []);
 
   const handleExampleClick = useCallback((q: string) => {
     setQuestion(q);
@@ -97,21 +94,6 @@ export default function UnifiedAnalyzePage() {
           <hr className="rule mb-6" />
 
           <div className="space-y-6">
-            {/* Example query chips */}
-            {analysis.status === "idle" && (
-              <div className="flex flex-wrap gap-2">
-                {EXAMPLE_QUERIES.map((eq) => (
-                  <button
-                    key={eq.label}
-                    onClick={() => handleExampleClick(eq.question)}
-                    className="px-3 py-1.5 rounded-sm text-xs font-medium text-teal hover:text-teal-hover border border-rule hover:border-teal transition-colors"
-                  >
-                    {eq.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {/* Query input */}
             <div>
               {followUpQuestion && analysis.status !== "idle" ? (
@@ -129,60 +111,23 @@ export default function UnifiedAnalyzePage() {
                     Start Fresh
                   </button>
                 </div>
-              ) : (
-                <div className="text-[0.6875rem] font-bold tracking-[0.14em] uppercase text-accent mb-3">
-                  Ask a question about public health data
+              ) : null}
+              <QuestionBox
+                ref={inputRef}
+                value={question}
+                onChange={setQuestion}
+                onSubmit={handleSubmit}
+                label={followUpQuestion && analysis.status !== "idle" ? undefined : "Ask a question about public health data"}
+                placeholder={followUpQuestion ? "Ask a follow-up question..." : undefined}
+                submitLabel="Analyze"
+                state={analysisRunning ? "running" : "idle"}
+                onCancel={analysis.cancelAnalysis}
+              />
+              {analysis.status === "idle" && (
+                <div className="mt-4">
+                  <ExampleQuestions onPick={handleExampleClick} />
                 </div>
               )}
-              <form onSubmit={handleSubmit}>
-                <div className="card p-4 sm:p-5">
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <Search className="w-5 h-5 text-muted shrink-0" />
-                    <input
-                      ref={inputRef}
-                      type="text"
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      placeholder={followUpQuestion
-                        ? "Ask a follow-up question..."
-                        : "What would you like to explore?"}
-                      disabled={analysisRunning}
-                      className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted py-2.5 text-sm font-subhead italic min-w-0"
-                      maxLength={1000}
-                    />
-                  </div>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3 sm:mt-2 sm:justify-end">
-                    {analysisRunning ? (
-                      <button
-                        type="button"
-                        onClick={analysis.cancelAnalysis}
-                        className="py-2.5 px-4 text-sm flex items-center justify-center gap-2 rounded-sm bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                        Cancel
-                      </button>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={!question.trim() || analysisRunning}
-                        className="py-2.5 px-4 text-sm flex items-center justify-center gap-2 rounded-sm border border-accent text-accent hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold uppercase tracking-wider"
-                      >
-                        {analysisRunning ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Analyzing...
-                          </>
-                        ) : (
-                          <>
-                            <Layers className="w-4 h-4" />
-                            Analyze
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </form>
             </div>
 
             {/* Pipeline visualization (concept extraction + dataset selection) */}

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { QueryCounter } from "./QueryCounter";
+import { HeroAsk } from "./HeroAsk";
 
 export function Hero() {
 
@@ -10,17 +10,14 @@ export function Hero() {
         <h2 className="font-headline text-[2rem] sm:text-[2.5rem] md:text-[2.75rem] font-bold leading-[1.15] text-foreground mb-6 animate-fade-in-up">
           Making Public Health{" "}<br className="hidden sm:inline" />Data Accessible
         </h2>
-        <p className="font-subhead italic text-[1.0625rem] leading-[1.7] text-body max-w-[640px] mx-auto mb-10 animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
+        <p className="font-subhead italic text-[1.0625rem] leading-[1.7] text-body max-w-[640px] mx-auto mb-8 animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
           Ask questions in plain English about Medicaid claims, Medicare physician spending,
           and population health surveys. AI translates your words into SQL and returns real
           answers from federal datasets.
         </p>
 
         <div className="flex flex-col items-center gap-6 mb-10 animate-fade-in-up" style={{ animationDelay: "0.15s" }}>
-          <Link href="/analyze" className="btn-primary inline-flex items-center justify-center gap-2 w-full sm:w-auto">
-            Start Exploring
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <HeroAsk />
           <Link href="/datasets" className="text-[0.8125rem] text-muted hover:text-body transition-colors">
             Or browse datasets &rarr;
           </Link>
